@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi Page Navigator</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+    }
+
+    html {
+      height: 100%;
+      width: 100%;
+    }
+
+    .app-container {
+      display: flex;
+      height: 100%;
+      width: 100%;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* Light Theme */
+    .app-container.light {
+      background-color: #f5f5f5;
+      color: #333333;
+    }
+
+    .app-container.light .sidebar {
+      background-color: #2c3e50;
+      color: #ecf0f1;
+    }
+
+    .app-container.light .header {
+      background-color: #ffffff;
+      color: #333333;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .app-container.light .main-content {
+      background-color: #ffffff;
+    }
+
+    .app-container.light .nav-item:hover {
+      background-color: #34495e;
+    }
+
+    .app-container.light .nav-item.active {
+      background-color: #3498db;
+    }
+
+    .app-container.light .setting-card {
+      background-color: #f9f9f9;
+      border: 1px solid #e0e0e0;
+    }
+
+    .app-container.light .theme-option,
+    .app-container.light .font-option {
+      background-color: #ffffff;
+      border: 2px solid #e0e0e0;
+    }
+
+    .app-container.light .theme-option.selected,
+    .app-container.light .font-option.selected {
+      border-color: #3498db;
+      background-color: #e3f2fd;
+    }
+
+    /* Dark Theme */
+    .app-container.dark {
+      background-color: #1a1a1a;
+      color: #e0e0e0;
+    }
+
+    .app-container.dark .sidebar {
+      background-color: #0d1117;
+      color: #c9d1d9;
+    }
+
+    .app-container.dark .header {
+      background-color: #161b22;
+      color: #c9d1d9;
+      border-bottom: 2px solid #30363d;
+    }
+
+    .app-container.dark .main-content {
+      background-color: #0d1117;
+    }
+
+    .app-container.dark .nav-item:hover {
+      background-color: #1f2937;
+    }
+
+    .app-container.dark .nav-item.active {
+      background-color: #1e40af;
+    }
+
+    .app-container.dark .setting-card {
+      background-color: #161b22;
+      border: 1px solid #30363d;
+    }
+
+    .app-container.dark .theme-option,
+    .app-container.dark .font-option {
+      background-color: #0d1117;
+      border: 2px solid #30363d;
+    }
+
+    .app-container.dark .theme-option.selected,
+    .app-container.dark .font-option.selected {
+      border-color: #1e40af;
+      background-color: #1e293b;
+    }
+
+    .app-container.dark .nav-button {
+      background-color: #1e40af;
+      color: #ffffff;
+    }
+
+    .app-container.dark .nav-button:hover {
+      background-color: #1e3a8a;
+    }
+
+    .app-container.dark .toggle-sidebar {
+      background-color: #1e40af;
+      color: #ffffff;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease, background-color 0.3s;
+      z-index: 100;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(-100%);
+    }
+
+    .sidebar-header {
+      padding: 24px 20px;
+      font-size: 24px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-menu {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 0;
+    }
+
+    .nav-item {
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 16px;
+    }
+
+    .nav-icon {
+      font-size: 20px;
+    }
+
+    /* Main Section */
+    .main-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header {
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      transition: background-color 0.3s;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .toggle-sidebar {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background-color 0.2s;
+    }
+
+    .toggle-sidebar:hover {
+      background-color: #2980b9;
+    }
+
+    .header-title {
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .page-subtitle {
+      font-size: 16px;
+      opacity: 0.7;
+    }
+
+    .page-content {
+      line-height: 1.6;
+    }
+
+    /* Navigation Buttons */
+    .page-navigation {
+      display: flex;
+      gap: 12px;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .app-container.dark .page-navigation {
+      border-top-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-button {
+      padding: 10px 20px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-button:hover {
+      background-color: #2980b9;
+    }
+
+    .nav-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Settings Page */
+    .settings-container {
+      max-width: 800px;
+    }
+
+    .setting-section {
+      margin-bottom: 32px;
+    }
+
+    .setting-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .setting-card {
+      padding: 24px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      transition: background-color 0.3s;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .theme-option {
+      padding: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .theme-option:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .theme-preview {
+      width: 60px;
+      height: 40px;
+      margin: 0 auto 8px;
+      border-radius: 4px;
+    }
+
+    .theme-preview.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .theme-preview.green { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .theme-preview.purple { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+
+    .toggle-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 56px;
+      height: 28px;
+      background-color: #ccc;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .toggle-switch.active {
+      background-color: #3498db;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      background-color: white;
+      border-radius: 50%;
+      transition: transform 0.3s;
+    }
+
+    .toggle-switch.active .toggle-slider {
+      transform: translateX(28px);
+    }
+
+    .font-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .font-option {
+      padding: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .font-option:hover {
+      transform: translateX(4px);
+    }
+
+    .font-size-control {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .font-size-btn {
+      padding: 8px 16px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: background-color 0.2s;
+    }
+
+    .font-size-btn:hover {
+      background-color: #2980b9;
+    }
+
+    .font-size-display {
+      font-size: 18px;
+      font-weight: 600;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    /* Profile Page */
+    .profile-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 40px;
+      border-radius: 12px;
+      color: white;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .profile-avatar {
+      width: 120px;
+      height: 120px;
+      background-color: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+    }
+
+    .profile-name {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .profile-email {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .info-item {
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    .app-container.light .info-item {
+      background-color: #f9f9f9;
+      border: 1px solid #e0e0e0;
+    }
+
+    .app-container.dark .info-item {
+      background-color: #161b22;
+      border: 1px solid #30363d;
+    }
+
+    .info-label {
+      font-size: 14px;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .info-value {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .page-title {
+        font-size: 24px;
+      }
+
+      .content-area {
+        padding: 20px;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="app-container light" id="appContainer"><!-- Sidebar -->
+   <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header" id="sidebarHeader">
+     My Dashboard
+    </div>
+    <div class="nav-menu">
+     <div class="nav-item active" data-page="home"><span class="nav-icon">🏠</span> <span>Home</span>
+     </div>
+     <div class="nav-item" data-page="profile"><span class="nav-icon">👤</span> <span>Profile</span>
+     </div>
+     <div class="nav-item" data-page="dashboard"><span class="nav-icon">📊</span> <span>Dashboard</span>
+     </div>
+     <div class="nav-item" data-page="analytics"><span class="nav-icon">📈</span> <span>Analytics</span>
+     </div>
+     <div class="nav-item" data-page="messages"><span class="nav-icon">💬</span> <span>Messages</span>
+     </div>
+     <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span> <span>Settings</span>
+     </div>
+    </div>
+   </nav><!-- Main Section -->
+   <main class="main-section"><!-- Header -->
+    <header class="header">
+     <div class="header-left"><button class="toggle-sidebar" id="toggleSidebar">☰</button>
+      <h1 class="header-title" id="headerTitle">Navigation App</h1>
+     </div>
+    </header><!-- Content Area -->
+    <div class="content-area"><!-- Home Page -->
+     <div class="page active" id="home">
+      <div class="page-header">
+       <h2 class="page-title">Welcome Home</h2>
+       <p class="page-subtitle">Your central hub for everything</p>
+      </div>
+      <div class="page-content">
+       <p>Welcome to your fully navigational web application! This app features a beautiful sidebar, responsive header, and seamless navigation between pages.</p>
+       <p style="margin-top: 16px;">Use the sidebar menu to navigate to different sections, or use the Back/Next buttons below to move sequentially through pages.</p>
+       <p style="margin-top: 16px;">Don't forget to visit the Settings page to customize your experience with different themes, fonts, and dark mode!</p>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="homeNext"> Next <span>→</span> </button>
+      </div>
+     </div><!-- Profile Page -->
+     <div class="page" id="profile">
+      <div class="profile-card">
+       <div class="profile-avatar">
+        👤
+       </div>
+       <div class="profile-name">
+        John Doe
+       </div>
+       <div class="profile-email">
+        john.doe@example.com
+       </div>
+      </div>
+      <div class="page-header">
+       <h2 class="page-title">Your Profile</h2>
+       <p class="page-subtitle">Manage your personal information</p>
+      </div>
+      <div class="info-grid">
+       <div class="info-item">
+        <div class="info-label">
+         Role
+        </div>
+        <div class="info-value">
+         Administrator
+        </div>
+       </div>
+       <div class="info-item">
+        <div class="info-label">
+         Member Since
+        </div>
+        <div class="info-value">
+         January 2024
+        </div>
+       </div>
+       <div class="info-item">
+        <div class="info-label">
+         Location
+        </div>
+        <div class="info-value">
+         New York, USA
+        </div>
+       </div>
+       <div class="info-item">
+        <div class="info-label">
+         Status
+        </div>
+        <div class="info-value">
+         Active
+        </div>
+       </div>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="profileBack"> <span>←</span> Back </button> <button class="nav-button" id="profileNext"> Next <span>→</span> </button>
+      </div>
+     </div><!-- Dashboard Page -->
+     <div class="page" id="dashboard">
+      <div class="page-header">
+       <h2 class="page-title">Dashboard</h2>
+       <p class="page-subtitle">Overview of your activities</p>
+      </div>
+      <div class="page-content">
+       <p>Your dashboard provides a comprehensive overview of all your important metrics and activities.</p>
+       <div class="info-grid" style="margin-top: 24px;">
+        <div class="info-item">
+         <div class="info-label">
+          Total Views
+         </div>
+         <div class="info-value">
+          12,458
+         </div>
+        </div>
+        <div class="info-item">
+         <div class="info-label">
+          Active Users
+         </div>
+         <div class="info-value">
+          1,234
+         </div>
+        </div>
+        <div class="info-item">
+         <div class="info-label">
+          Revenue
+         </div>
+         <div class="info-value">
+          $45,678
+         </div>
+        </div>
+        <div class="info-item">
+         <div class="info-label">
+          Growth
+         </div>
+         <div class="info-value">
+          +23.5%
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="dashboardBack"> <span>←</span> Back </button> <button class="nav-button" id="dashboardNext"> Next <span>→</span> </button>
+      </div>
+     </div><!-- Analytics Page -->
+     <div class="page" id="analytics">
+      <div class="page-header">
+       <h2 class="page-title">Analytics</h2>
+       <p class="page-subtitle">Deep dive into your data</p>
+      </div>
+      <div class="page-content">
+       <p>Analytics help you understand user behavior and make data-driven decisions for your business.</p>
+       <p style="margin-top: 16px;">Track key performance indicators, monitor trends, and identify opportunities for growth.</p>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="analyticsBack"> <span>←</span> Back </button> <button class="nav-button" id="analyticsNext"> Next <span>→</span> </button>
+      </div>
+     </div><!-- Messages Page -->
+     <div class="page" id="messages">
+      <div class="page-header">
+       <h2 class="page-title">Messages</h2>
+       <p class="page-subtitle">Stay connected with your team</p>
+      </div>
+      <div class="page-content">
+       <p>Your messages center keeps all communications in one place. Collaborate efficiently with your team members.</p>
+       <p style="margin-top: 16px;">Recent conversations and notifications will appear here.</p>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="messagesBack"> <span>←</span> Back </button> <button class="nav-button" id="messagesNext"> Next <span>→</span> </button>
+      </div>
+     </div><!-- Settings Page -->
+     <div class="page" id="settings">
+      <div class="page-header">
+       <h2 class="page-title">Settings</h2>
+       <p class="page-subtitle">Customize your experience</p>
+      </div>
+      <div class="settings-container"><!-- Dark Mode -->
+       <div class="setting-section">
+        <div class="setting-card"><label class="setting-label">Dark Mode</label>
+         <div class="toggle-container">
+          <div class="toggle-switch" id="darkModeToggle">
+           <div class="toggle-slider"></div>
+          </div><span id="darkModeStatus">Light Mode</span>
+         </div>
+        </div>
+       </div><!-- Theme Selection -->
+       <div class="setting-section">
+        <div class="setting-card"><label class="setting-label">Color Theme</label>
+         <div class="theme-options">
+          <div class="theme-option selected" data-theme="blue">
+           <div class="theme-preview blue"></div>
+           <div>
+            Blue
+           </div>
+          </div>
+          <div class="theme-option" data-theme="green">
+           <div class="theme-preview green"></div>
+           <div>
+            Pink
+           </div>
+          </div>
+          <div class="theme-option" data-theme="purple">
+           <div class="theme-preview purple"></div>
+           <div>
+            Cyan
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Font Selection -->
+       <div class="setting-section">
+        <div class="setting-card"><label class="setting-label">Font Family</label>
+         <div class="font-options">
+          <div class="font-option selected" data-font="Segoe UI" style="font-family: 'Segoe UI', sans-serif;">
+           Segoe UI - Modern and clean
+          </div>
+          <div class="font-option" data-font="Georgia" style="font-family: Georgia, serif;">
+           Georgia - Classic serif
+          </div>
+          <div class="font-option" data-font="Arial" style="font-family: Arial, sans-serif;">
+           Arial - Traditional sans-serif
+          </div>
+          <div class="font-option" data-font="Courier New" style="font-family: 'Courier New', monospace;">
+           Courier New - Monospace
+          </div>
+         </div>
+        </div>
+       </div><!-- Font Size -->
+       <div class="setting-section">
+        <div class="setting-card"><label class="setting-label">Font Size</label>
+         <div class="font-size-control"><button class="font-size-btn" id="decreaseFontSize">-</button>
+          <div class="font-size-display" id="fontSizeDisplay">
+           16px
+          </div><button class="font-size-btn" id="increaseFontSize">+</button>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="page-navigation"><button class="nav-button" id="settingsBack"> <span>←</span> Back </button>
+      </div>
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    // Configuration and State
+    const defaultConfig = {
+      app_title: "Navigation App",
+      sidebar_header: "My Dashboard",
+      theme: "blue",
+      dark_mode: false,
+      font_family: "Segoe UI",
+      font_size: 16
+    };
+
+    let currentSettings = null;
+
+    // Page order for navigation
+    const pageOrder = ['home', 'profile', 'dashboard', 'analytics', 'messages', 'settings'];
+    let currentPageIndex = 0;
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        if (data.length > 0) {
+          currentSettings = data[0];
+          applySettings();
+        }
+      }
+    };
+
+    // Initialize Data SDK
+    async function initializeApp() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        console.error("Failed to initialize data SDK");
+        // Use default settings if SDK fails
+        currentSettings = { ...defaultConfig };
+        applySettings();
+      }
+    }
+
+    // Initialize Element SDK
+    async function initializeElementSdk() {
+      await window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const appTitle = document.getElementById('headerTitle');
+          const sidebarHeader = document.getElementById('sidebarHeader');
+          
+          if (appTitle) {
+            appTitle.textContent = config.app_title || defaultConfig.app_title;
+          }
+          if (sidebarHeader) {
+            sidebarHeader.textContent = config.sidebar_header || defaultConfig.sidebar_header;
+          }
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["app_title", config.app_title || defaultConfig.app_title],
+          ["sidebar_header", config.sidebar_header || defaultConfig.sidebar_header]
+        ])
+      });
+    }
+
+    // Apply settings to UI
+    function applySettings() {
+      if (!currentSettings) return;
+
+      const appContainer = document.getElementById('appContainer');
+      const darkModeToggle = document.getElementById('darkModeToggle');
+      const darkModeStatus = document.getElementById('darkModeStatus');
+      const fontSizeDisplay = document.getElementById('fontSizeDisplay');
+
+      // Apply dark mode
+      if (currentSettings.dark_mode) {
+        appContainer.classList.remove('light');
+        appContainer.classList.add('dark');
+        darkModeToggle.classList.add('active');
+        darkModeStatus.textContent = 'Dark Mode';
+      } else {
+        appContainer.classList.remove('dark');
+        appContainer.classList.add('light');
+        darkModeToggle.classList.remove('active');
+        darkModeStatus.textContent = 'Light Mode';
+      }
+
+      // Apply font family
+      document.body.style.fontFamily = `'${currentSettings.font_family}', sans-serif`;
+
+      // Apply font size
+      document.body.style.fontSize = `${currentSettings.font_size}px`;
+      fontSizeDisplay.textContent = `${currentSettings.font_size}px`;
+
+      // Update theme selection UI
+      document.querySelectorAll('.theme-option').forEach(option => {
+        option.classList.remove('selected');
+        if (option.dataset.theme === currentSettings.theme) {
+          option.classList.add('selected');
+        }
+      });
+
+      // Update font selection UI
+      document.querySelectorAll('.font-option').forEach(option => {
+        option.classList.remove('selected');
+        if (option.dataset.font === currentSettings.font_family) {
+          option.classList.add('selected');
+        }
+      });
+    }
+
+    // Save settings to Data SDK
+    async function saveSettings(updates) {
+      if (!currentSettings) {
+        // Create new settings
+        const newSettings = { ...defaultConfig, ...updates };
+        const result = await window.dataSdk.create(newSettings);
+        if (!result.isOk) {
+          console.error("Failed to create settings");
+        }
+      } else {
+        // Update existing settings
+        const updatedSettings = { ...currentSettings, ...updates };
+        const result = await window.dataSdk.update(updatedSettings);
+        if (!result.isOk) {
+          console.error("Failed to update settings");
+        }
+      }
+    }
+
+    // Navigation functions
+    function showPage(pageName) {
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+
+      const targetPage = document.getElementById(pageName);
+      if (targetPage) {
+        targetPage.classList.add('active');
+        currentPageIndex = pageOrder.indexOf(pageName);
+      }
+
+      const navItem = document.querySelector(`.nav-item[data-page="${pageName}"]`);
+      if (navItem) {
+        navItem.classList.add('active');
+      }
+    }
+
+    function goToNextPage() {
+      if (currentPageIndex < pageOrder.length - 1) {
+        showPage(pageOrder[currentPageIndex + 1]);
+      }
+    }
+
+    function goToPreviousPage() {
+      if (currentPageIndex > 0) {
+        showPage(pageOrder[currentPageIndex - 1]);
+      }
+    }
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize SDKs
+      if (window.dataSdk) {
+        initializeApp();
+      }
+      if (window.elementSdk) {
+        initializeElementSdk();
+      }
+
+      // Sidebar toggle
+      const toggleSidebar = document.getElementById('toggleSidebar');
+      const sidebar = document.getElementById('sidebar');
+      toggleSidebar.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+      });
+
+      // Sidebar navigation
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const pageName = item.dataset.page;
+          showPage(pageName);
+        });
+      });
+
+      // Page navigation buttons
+      document.getElementById('homeNext').addEventListener('click', goToNextPage);
+      document.getElementById('profileBack').addEventListener('click', goToPreviousPage);
+      document.getElementById('profileNext').addEventListener('click', goToNextPage);
+      document.getElementById('dashboardBack').addEventListener('click', goToPreviousPage);
+      document.getElementById('dashboardNext').addEventListener('click', goToNextPage);
+      document.getElementById('analyticsBack').addEventListener('click', goToPreviousPage);
+      document.getElementById('analyticsNext').addEventListener('click', goToNextPage);
+      document.getElementById('messagesBack').addEventListener('click', goToPreviousPage);
+      document.getElementById('messagesNext').addEventListener('click', goToNextPage);
+      document.getElementById('settingsBack').addEventListener('click', goToPreviousPage);
+
+      // Dark mode toggle
+      const darkModeToggle = document.getElementById('darkModeToggle');
+      darkModeToggle.addEventListener('click', () => {
+        const newDarkMode = !currentSettings?.dark_mode;
+        saveSettings({ dark_mode: newDarkMode });
+      });
+
+      // Theme selection
+      document.querySelectorAll('.theme-option').forEach(option => {
+        option.addEventListener('click', () => {
+          const theme = option.dataset.theme;
+          saveSettings({ theme });
+        });
+      });
+
+      // Font selection
+      document.querySelectorAll('.font-option').forEach(option => {
+        option.addEventListener('click', () => {
+          const font = option.dataset.font;
+          saveSettings({ font_family: font });
+        });
+      });
+
+      // Font size controls
+      document.getElementById('increaseFontSize').addEventListener('click', () => {
+        const newSize = Math.min((currentSettings?.font_size || 16) + 2, 24);
+        saveSettings({ font_size: newSize });
+      });
+
+      document.getElementById('decreaseFontSize').addEventListener('click', () => {
+        const newSize = Math.max((currentSettings?.font_size || 16) - 2, 12);
+        saveSettings({ font_size: newSize });
+      });
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a584d7c157c5454',t:'MTc2NDMxNjUyMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
